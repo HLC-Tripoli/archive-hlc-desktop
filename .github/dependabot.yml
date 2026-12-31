@@ -1,0 +1,26 @@
+# Weekly dependency updates for GitHub Actions and the Rust workspace.
+# Updates are grouped to keep PRs tidy and easy to review.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      tauri:
+        patterns:
+          - "tauri*"
+      rust-dependencies:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "tauri*"
