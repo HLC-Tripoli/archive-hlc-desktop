@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/scanner-core",
+    "apps/desktop-win10/src-tauri",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["HLC Tripoli"]
+license = "UNLICENSED"

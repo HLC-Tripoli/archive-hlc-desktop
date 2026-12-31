@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Archive-HLC</title>
+    <style>
+      :root { color-scheme: dark light; }
+      body {
+        font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #0f172a;
+        color: #f8fafc;
+        padding: 24px;
+      }
+      .card {
+        max-width: 520px;
+        width: 100%;
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 16px;
+        padding: 28px;
+        text-align: center;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      }
+      h1 { margin: 0 0 10px; font-size: 22px; }
+      p { margin: 0 0 18px; color: #cbd5e1; line-height: 1.6; font-size: 14px; }
+      .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
+      button {
+        background: #c8102e;
+        color: #fff;
+        border: 0;
+        border-radius: 10px;
+        padding: 10px 18px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button.secondary { background: #334155; color: #f8fafc; }
+      .queue {
+        text-align: right;
+        border-top: 1px solid #334155;
+        margin-top: 16px;
+        padding-top: 14px;
+        font-size: 13px;
+        color: #cbd5e1;
+      }
+      .queue-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 10px;
+        background: #0f172a;
+        border-radius: 8px;
+        margin-top: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>Archive-HLC — الأرشيف الإلكتروني</h1>
+      <p>تعذر الاتصال بالخادم حالياً أو تم فتح نافذة الملفات المحفوظة دون اتصال.</p>
+      <div class="row">
+        <button id="openDevBtn" type="button">فتح بيئة التطوير (Dev)</button>
+        <button id="openProdBtn" type="button" class="secondary">فتح المنظومة الرسمية (Prod)</button>
+      </div>
+      <div class="row">
+        <button id="quickScanBtn" type="button" class="secondary">مسح مستند وحفظه محلياً</button>
+      </div>
+      <div class="queue" id="queueBox">
+        <strong>المستندات الممسوحة في الانتظار:</strong>
+        <div id="queueList" style="margin-top: 6px;">جاري التحميل...</div>
+      </div>
+    </div>
+    <script>
+      async function invokeCmd(cmd, args) {
+        if (!window.__TAURI_INTERNALS__) return null;
+        return window.__TAURI_INTERNALS__.invoke(cmd, args || {});
+      }
+      async function refreshQueue() {
+        const list = document.getElementById("queueList");
+        try {
+          const items = (await invokeCmd("list_offline_scans")) || [];
+          if (!items.length) {
+            list.textContent = "لا توجد ملفات محفوظة في الانتظار.";
+            return;
+          }
+          list.innerHTML = "";
+          for (const item of items) {
+            const div = document.createElement("div");
+            div.className = "queue-item";
+            div.textContent = `${item.title} (${item.pageCount} صفحة)`;
+            list.appendChild(div);
+          }
+        } catch (err) {
+          list.textContent = "تعذر قراءة قائمة الانتظار.";
+        }
+      }
+      document.getElementById("openDevBtn").addEventListener("click", () => invokeCmd("switch_environment", { env: "dev" }));
+      document.getElementById("openProdBtn").addEventListener("click", () => invokeCmd("switch_environment", { env: "prod" }));
+      document.getElementById("quickScanBtn").addEventListener("click", async () => {
+        try {
+          const res = await invokeCmd("scan_pages", { options: { dpi: 200, colorMode: "color", feeder: false } });
+          if (!res || !res.pages || !res.pages.length) return;
+          const pdf = await invokeCmd("build_pdf_from_pages", { pages: res.pages });
+          await invokeCmd("enqueue_offline_scan", { title: "مسح دون اتصال", pageCount: res.pages.length, pdfBase64: pdf.base64 });
+          await refreshQueue();
+        } catch (err) {
+          alert(String(err));
+        }
+      });
+      refreshQueue();
+    </script>
+  </body>
+</html>

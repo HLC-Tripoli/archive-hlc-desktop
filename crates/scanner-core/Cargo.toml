@@ -1,0 +1,13 @@
+[package]
+name = "hlc-scanner-core"
+version.workspace = true
+edition.workspace = true
+description = "Shared Windows WIA scanner engine, multi-page PDF builder, and offline scan queue for Archive-HLC"
+
+[dependencies]
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+uuid = { version = "1", features = ["v4"] }

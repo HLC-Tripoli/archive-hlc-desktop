@@ -1,0 +1,55 @@
+name: Build Windows Desktop App
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-core:
+    name: Unit tests (scanner-core)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Run hlc-scanner-core tests
+        run: cargo test -p hlc-scanner-core
+
+  build-win10:
+    name: Build Windows 10/11 installer (NSIS)
+    needs: test-core
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "-> target"
+      - name: Install Tauri CLI
+        uses: taiki-e/install-action@v2
+        with:
+          tool: tauri-cli@2
+      - name: Build Archive-HLC NSIS installer
+        working-directory: apps/desktop-win10
+        run: cargo tauri build --bundles nsis
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Archive-HLC-Win10-11-Installer
+          path: |
+            target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+      - name: Publish GitHub Release (on tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            target/release/bundle/nsis/*.exe
+          generate_release_notes: true
