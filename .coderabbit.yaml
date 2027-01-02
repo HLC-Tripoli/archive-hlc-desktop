@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+tone_instructions: "Plain, short sentences. Name the file and line, explain the impact, and suggest the fix. No praise, no filler."
+
+reviews:
+  profile: chill
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+  sequence_diagrams: false
+  related_prs: true
+  suggested_labels: false
+  suggested_reviewers: false
+  path_filters:
+    - "!Cargo.lock"
+    - "!**/*.png"
+    - "!**/*.ico"
+    - "!**/*.svg"
+    - "!**/*.jpg"
+    - "!**/*.jpeg"
+    - "!**/*.webp"
+  path_instructions:
+    - path: "crates/scanner-core/**/*.rs"
+      instructions: |
+        Keep scanner-core reusable across Windows 10/11 and future Windows 7/8 targets.
+        Check WIA error handling (including BMP fallback and WIA_ERROR_PAPER_EMPTY), avoid spawning visible consoles, and never interpolate untrusted strings into commands.
+        Flag PDF builder bounds/offset bugs and non-atomic queue writes.
+    - path: "apps/desktop-win10/src-tauri/**/*.rs"
+      instructions: |
+        Check Tauri command error handling, blocking work isolation (spawn_blocking for WIA/PDF), and strict origin checks before exposing window.HLCDesktop.
+        Ensure no credentials or tokens are stored on disk or logged.
+    - path: "apps/desktop-win10/src-tauri/capabilities/**/*.json"
+      instructions: |
+        Verify remote URL scopes remain restricted to official HLC origins (archive-hlc.mohandl3g.ly and dev-archive-hlc.mohandl3g.ly) with minimal permissions.
+    - path: "apps/desktop-win10/src-tauri/tauri.conf.json"
+      instructions: |
+        Check bundle, updater, and WebView2 bootstrapper settings. Keep installer mode on downloadBootstrapper unless explicitly changed.
+    - path: ".github/workflows/**/*.yml"
+      instructions: |
+        Check action permissions follow least privilege, Windows artifact paths match workspace target output, and no secrets are printed or exposed in logs.
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: false
+    base_branches:
+      - "main"
+    ignore_usernames:
+      - "dependabot[bot]"
+      - "github-actions[bot]"
+  tools:
+    clippy:
+      enabled: true
+    actionlint:
+      enabled: true
+    yamllint:
+      enabled: true
+    gitleaks:
+      enabled: true
+    markdownlint:
+      enabled: false
+
+chat:
+  auto_reply: true
